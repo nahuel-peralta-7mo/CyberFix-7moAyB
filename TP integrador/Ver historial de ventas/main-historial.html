@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historial de Ventas - Sistema Taller</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./css/style-main_historial.css">
+</head>
+
+<body>
+
+    <!-- CONTENEDOR GENERAL DE DOS COLUMNAS -->
+    <div class="layout-dashboard">
+
+        <!-- 1. MENÚ LATERAL FIJO (VERTICAL) -->
+        <aside class="sidebar-fijo">
+            <div class="sidebar-logo">
+                <h2>Sistema Taller</h2>
+                <span class="sidebar-sub">Panel de Control</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="../Punto de venta/main_puento_venta.html" class="sidebar-link">Punto de venta</a>
+                <a href="../Stock de repuesto/main_stk_respuesto.html" class="sidebar-link">Stock de repuestos</a>
+                <a href="../Stock de accesorios/main_stk_accesorios.html" class="sidebar-link">Stock de accesorios</a>
+                <a href="../Equipo a reparar/main_equipo_reparar.html" class="sidebar-link">Equipo a reparar</a>
+                <a href="../main.html" class="sidebar-link">← Volver al Menú</a>
+            </nav>
+        </aside>
+
+        <!-- 2. CONTENEDOR PRINCIPAL DE LA VISTA -->
+        <main class="contenedor-principal">
+
+            <!-- SECCIÓN SUPERIOR: 2 TARJETAS / GRÁFICOS -->
+            <section class="grid-resumen">
+
+                <!-- Tarjeta 1: Total Vendido / Resumen de Ingresos -->
+                <div class="tarjeta-metrica">
+                    <span class="label-metrica">Total Vendido</span>
+                    <h2 class="monto-destacado" id="monto-des"></h2>
+
+                    <div class="desglose-metrica">
+                        <div class="item-desglose">
+                            <span>Ingreso Bruto:</span>
+                            <span class="texto-verde" id="IngresoBrutoTotal"></span>
+                        </div>
+                        <div class="item-desglose">
+                            <span>Costo Total:</span>
+                            <span class="texto-rojo" id="CostoTotal"></span>
+                        </div>
+                        <div class="item-desglose total-ganancia">
+                            <span>Ganancia Neta:</span>
+                            <span class="texto-azul" id="GananciaTotal"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tarjeta 2: Gráfico Circular Costo vs Ganancia -->
+                <!-- Tarjeta 2: Gráfico Circular Costo vs Ganancia -->
+                <div class="tarjeta-metrica tarjeta-grafico">
+                    <span class="label-metrica">Relación Costo / Ganancia</span>
+
+                    <div class="contenedor-grafico-donuts">
+                        <!-- Gráfico circular nativo hecho con conic-gradient en CSS -->
+                        <div class="grafico-circular" style="--porcentaje: 48.6%;">
+                            <div class="centro-grafico">
+                                <span class="porcentaje-texto" id="textoPorcentajeCentro">48.6%</span>
+                                <span class="porcentaje-sub">Margen</span>
+                            </div>
+                        </div>
+
+                        <!-- Leyenda -->
+                        <div class="leyenda-grafico">
+                            <div class="item-leyenda">
+                                <span class="indicador indicador-ganancia"></span>
+                                <span id="textoLeyendaGanancia">Ganancia (48.6%)</span>
+                            </div>
+                            <div class="item-leyenda">
+                                <span class="indicador indicador-costo"></span>
+                                <span id="textoLeyendaCosto">Costo (51.4%)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECCIÓN BÚSQUEDA Y FILTROS -->
+            <div class="seccion-busqueda">
+                <input type="text" id="entradaBusqueda"
+                    placeholder="Buscar por producto, repuesto o nombre de cliente..." class="input-busqueda">
+            </div>
+
+            <!-- SECCIÓN TABLA DE VENTAS -->
+            <div class="contenedor-tabla">
+                <table class="tabla">
+                    <thead>
+                        <tr class="tabla-header">
+                            <th class="celda">Producto / Servicio</th>
+                            <th class="celda">Cliente</th>
+                            <th class="celda texto-centro">Costo</th>
+                            <th class="celda texto-centro">Precio Venta</th>
+                            <th class="celda texto-centro">Ganancia</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpoTablaHistorial" class="tabla-cuerpo">
+
+                    </tbody>
+                </table>
+            </div>
+
+        </main>
+    </div>
+    <script src="./JS/JS_main_historial_venta.js"></script>
+</body>
+
+</html>

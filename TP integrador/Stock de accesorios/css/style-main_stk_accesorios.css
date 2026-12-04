@@ -1,0 +1,432 @@
+/* ==========================================
+   VARIABLES Y CONFIGURACIÓN GLOBAL
+   ========================================== */
+:root {
+    --fondo-principal: #11000C;
+    --fondo-secundario: #26001B;
+    --fondo-tersario: #1a0213;
+    --fondo-hover: #420030;
+    --texto-principal: #EAEAEA;
+    --texto-gris: #d1d5db;
+    --acento: #FF0055;
+    --acento-hover: #e0004c;
+    --verde: #34d399;
+    --azul: #60a5fa;
+    --rojo: #f87171;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    background-color: var(--fondo-principal);
+    color: var(--texto-principal);
+    min-height: 100vh;
+}
+
+
+/* ==========================================
+   ESTRUCTURA GENERAL (LAYOUT Y SIDEBAR)
+   ========================================== */
+
+/* Layout general para dividir la pantalla en dos columnas */
+.layout-dashboard {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Cuadro fijo vertical (Sidebar) */
+.sidebar-fijo {
+    width: 260px;
+    background-color: var(--fondo-secundario);
+    border-right: 1px solid rgba(255, 0, 85, 0.2);
+    padding: 24px 20px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 40;
+}
+
+.sidebar-logo h2 {
+    color: var(--acento);
+    font-size: 1.25rem;
+    margin-bottom: 4px;
+}
+
+.sidebar-sub {
+    color: var(--acento);
+    font-size: 0.85rem;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 32px;
+}
+
+.sidebar-link {
+    color: var(--texto-gris);
+    text-decoration: none;
+    padding: 10px 14px;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    font-size: 0.95rem;
+}
+
+.sidebar-link:hover, 
+.sidebar-link.activo {
+    background-color: var(--fondo-hover);
+    color: var(--acento);
+    box-shadow: 0 0 10px rgba(255, 0, 85, 0.3);
+}
+
+/* Contenedor principal adaptado al layout de dos columnas */
+.contenedor-principal {
+    width: auto;
+    flex: 1;
+    margin: 0;
+    padding: 32px;
+}
+
+
+/* ==========================================
+   ENCABEZADO
+   ========================================== */
+.encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.titulo-principal {
+    font-size: 1.875rem;
+    font-weight: 700;
+    letter-spacing: 0.025em;
+    color: var(--texto-principal);
+    text-shadow: 0 0 8px var(--acento);
+}
+
+
+/* ==========================================
+   BOTONES
+   ========================================== */
+.boton {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 500;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: none;
+    transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+.agregarAccesorio {
+    background-color: var(--acento);
+    color: white;
+    box-shadow: 0 0 15px rgba(255, 0, 85, 0.5);
+}
+
+.agregarAccesorio:hover {
+    background-color: var(--acento-hover);
+}
+
+.boton-primario {
+    background-color: var(--acento);
+    color: white;
+    box-shadow: 0 0 15px rgba(255, 0, 85, 0.5);
+}
+
+.boton-primario:hover {
+    background-color: var(--acento-hover);
+}
+
+.boton-secundario {
+    background-color: var(--fondo-tersario);
+    color: var(--texto-gris);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.boton-secundario:hover {
+    background-color: var(--fondo-hover);
+}
+
+
+/* ==========================================
+   BÚSQUEDA
+   ========================================== */
+.seccion-busqueda {
+    margin-bottom: 24px;
+}
+
+.input-busqueda {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background-color: var(--fondo-tersario);
+    border: 1px solid rgba(255, 0, 85, 0.3);
+    color: var(--texto-principal);
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.input-busqueda:focus {
+    border-color: var(--acento);
+}
+
+
+/* ==========================================
+   TABLA DE DATOS (Solución del corte)
+   ========================================== */
+.contenedor-tabla {
+    background-color: var(--fondo-secundario);
+    border: 1px solid rgba(255, 0, 85, 0.2);
+    border-radius: 12px;
+    /* Cambiamos 'hidden' por 'visible' para que el menú flotante no se corte */
+    overflow: visible; 
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+}
+
+.tabla {
+    width: 100%;
+    text-align: left;
+    border-collapse: collapse;
+}
+
+.tabla-header {
+    background-color: var(--fondo-tersario);
+    border-bottom: 1px solid rgba(255, 0, 85, 0.2);
+    color: var(--acento);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+}
+
+.celda {
+    padding: 16px;
+}
+
+.tabla-cuerpo {
+    font-size: 0.875rem;
+}
+
+.tabla-cuerpo tr:not(:last-child) {
+    border-bottom: 1px solid rgba(255, 0, 85, 0.1);
+}
+
+.fila-tabla:hover {
+    background-color: rgba(66, 0, 48, 0.4);
+}
+
+
+/* ==========================================
+   ACCIONES EN TABLA (BOTONES EDITAR/ELIMINAR)
+   ========================================== */
+.btn-accion {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-weight: 500;
+    font-size: 0.875rem;
+}
+
+.btn-editar {
+    color: var(--azul);
+    margin-right: 12px;
+}
+
+.btn-editar:hover {
+    color: #93c5fd;
+}
+
+.btn-eliminar {
+    color: var(--rojo);
+}
+
+.btn-eliminar:hover {
+    color: #fca5a5;
+}
+
+
+/* ==========================================
+   VENTANA MODAL Y FORMULARIOS
+   ========================================== */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+}
+
+.oculto {
+display: none !important;}
+
+.modal-contenido {
+    background-color: var(--fondo-secundario);
+    border: 1px solid rgba(255, 0, 85, 0.4);
+    border-radius: 16px;
+    width: 450px;
+    padding: 24px;
+    box-shadow: 0 0 30px rgba(255, 0, 85, 0.3);
+}
+
+.modal-titulo {
+    font-size: 1.25rem;
+    font-weight: bold;
+    margin-bottom: 16px;
+    color: var(--acento);
+    text-shadow: 0 0 6px rgba(255, 0, 85, 0.4);
+}
+
+.form-grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.campo {
+    display: flex;
+    flex-direction: column;
+}
+
+.label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    color: var(--texto-gris);
+}
+
+.input-form {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background-color: var(--fondo-principal);
+    border: 1px solid rgba(255, 0, 85, 0.3);
+    color: var(--texto-principal);
+    outline: none;
+}
+
+.input-form:focus {
+    border-color: var(--acento);
+}
+
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.modal-botones {
+    margin-top: 24px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+
+/* ==========================================
+   CLASES DE UTILIDAD RÁPIDA
+   ========================================== */
+.fuente-media { 
+    font-weight: 500; 
+}
+
+.texto-gris { 
+    color: var(--texto-gris); 
+}
+
+.texto-verde { 
+    color: var(--verde); 
+    font-weight: 600; 
+}
+
+.texto-centro { 
+    text-align: center; 
+}
+
+
+/* ==========================================
+   MENÚ DE ACCIONES (3 PUNTOS)
+   ========================================== */
+.menu-acciones {
+    position: relative;
+    display: inline-block;
+}
+
+.btn-tres-puntos {
+    background: none;
+    border: none;
+    color: var(--texto-gris);
+    font-size: 1.25rem;
+    font-weight: bold;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.btn-tres-puntos:hover {
+    background-color: var(--fondo-hover);
+    color: var(--acento);
+}
+
+.menu-desplegable {
+    position: absolute;
+    right: 0;
+    /* Si estás cerca del final de la tabla, podés hacer que aparezca hacia arriba flotando */
+    bottom: 100%; 
+    top: auto;
+    margin-bottom: 4px;
+    background-color: var(--fondo-tersario);
+    border: 1px solid rgba(255, 0, 85, 0.3);
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    z-index: 100; /* Asegura que esté por encima de todo */
+    min-width: 120px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.menu-desplegable.oculto {
+    display: none;
+}
+
+.opcion-menu {
+    background: none;
+    border: none;
+    color: var(--texto-principal);
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.opcion-menu:hover {
+    background-color: var(--fondo-hover);
+    color: var(--acento);
+}
+
+.opcion-menu.eliminar:hover {
+    color: var(--rojo);
+}
