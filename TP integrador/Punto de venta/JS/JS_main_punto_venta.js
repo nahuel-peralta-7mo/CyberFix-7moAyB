@@ -5,6 +5,7 @@ let serviciosDisponibles = [];
 let sugerenciasActivas = [];
 let indiceAutocompletado = -1;
 let guardandoVenta = false;
+let ultimoElementoFoco = null;
 
 const ticket = {
     accesorio: [],
@@ -47,6 +48,15 @@ function formatearPesos(valor) {
     return "$" + (Number(valor) || 0).toLocaleString("es-AR");
 }
 
+async function parsearRespuestaJSON(res) {
+    const texto = await res.text();
+    try {
+        return JSON.parse(texto);
+    } catch {
+        throw new Error(`Respuesta inválida del servidor (HTTP ${res.status})`);
+    }
+}
+
 function poblarSugerenciasAccesorios() {
     const datalist = document.getElementById("listaAccesoriosSugeridos");
     if (!datalist) return;
@@ -61,14 +71,22 @@ function poblarSelectServicios() {
     const select = document.getElementById("selectServicioVenta");
     if (!select) return;
 
+    const idsYaCargados = new Set(
+        ticket.servicio
+            .map(item => Number(item.id_servicio))
+            .filter(id => Number.isInteger(id) && id > 0)
+    );
+
     select.innerHTML =
         `<option value="">-- Servicio rápido / manual --</option>` +
         serviciosDisponibles
             .map(srv => {
                 const modelo = (srv.equipo_modelo || "").trim();
                 const falla = (srv.tipo_falla || "").trim();
-                const texto = `${modelo} - ${falla} (${formatearPesos(srv.costo_mano_obra)})`;
-                return `<option value="${srv.id}">${escaparHTML(texto)}</option>`;
+                const yaAgregado = idsYaCargados.has(srv.id);
+                const sufijo = yaAgregado ? " [Ya cargado]" : "";
+                const texto = `${modelo} - ${falla} (${formatearPesos(srv.costo_mano_obra)})${sufijo}`;
+                return `<option value="${srv.id}" ${yaAgregado ? "disabled" : ""}>${escaparHTML(texto)}</option>`;
             })
             .join("");
 }
@@ -76,7 +94,7 @@ function poblarSelectServicios() {
 async function cargarAccesoriosDisponibles() {
     try {
         const res = await fetch(`${API_PV_URL}?accion=accesorios`);
-        const data = await res.json();
+        const data = await parsearRespuestaJSON(res);
 
         if (res.ok && data.ok && Array.isArray(data.accesorios)) {
             accesoriosDisponibles = data.accesorios.map(acc => ({
@@ -96,7 +114,7 @@ async function cargarAccesoriosDisponibles() {
 async function cargarServiciosDisponibles() {
     try {
         const res = await fetch(`${API_PV_URL}?accion=servicios`);
-        const data = await res.json();
+        const data = await parsearRespuestaJSON(res);
 
         if (res.ok && data.ok && Array.isArray(data.servicios)) {
             serviciosDisponibles = data.servicios.map(srv => ({
@@ -114,6 +132,11 @@ async function cargarServiciosDisponibles() {
     }
 }
 
+function estaAutocompletadoVisible() {
+    const lista = document.getElementById("autocompleteAccesorios");
+    return Boolean(lista && !lista.classList.contains("oculto") && sugerenciasActivas.length > 0);
+}
+
 function ocultarAutocompletadoProducto() {
     const lista = document.getElementById("autocompleteAccesorios");
     sugerenciasActivas = [];
@@ -124,19 +147,29 @@ function ocultarAutocompletadoProducto() {
     }
 }
 
-function seleccionarAccesorioAutocompletado(acc) {
-    const inputNombre = document.getElementById("nombreProductoVenta");
+function aplicarDatosAccesorioAFormulario(acc) {
     const inputPrecio = document.getElementById("precioProductoVenta");
     const inputCantidad = document.getElementById("cantidadProductoVenta");
 
-    if (inputNombre) inputNombre.value = acc.nombre;
     if (inputPrecio) inputPrecio.value = acc.precio;
     if (inputCantidad) {
-        inputCantidad.max = String(Math.max(1, acc.stock));
-        if (Number(inputCantidad.value) > acc.stock) {
-            inputCantidad.value = "1";
+        if (acc.stock > 0) {
+            inputCantidad.max = String(acc.stock);
+            if (Number(inputCantidad.value) > acc.stock) {
+                inputCantidad.value = String(acc.stock);
+            }
+        } else {
+            inputCantidad.removeAttribute("max");
         }
     }
+}
+
+function seleccionarAccesorioAutocompletado(acc) {
+    const inputNombre = document.getElementById("nombreProductoVenta");
+    const inputCantidad = document.getElementById("cantidadProductoVenta");
+
+    if (inputNombre) inputNombre.value = acc.nombre;
+    aplicarDatosAccesorioAFormulario(acc);
 
     ocultarAutocompletadoProducto();
     inputCantidad?.focus();
@@ -220,7 +253,7 @@ function renderizarFilas(tbody, items, tipo) {
                     <td class="celda fuente-media">${escaparHTML(item.producto)}${etiquetaCant}</td>
                     <td class="celda texto-centro">${formatearPesos(subtotal)}</td>
                     <td class="celda texto-centro">
-                        <button type="button" onclick="quitarItem('${tipo}', ${index})" class="btn-eliminar-simple" title="Borrar">✕</button>
+                        <button type="button" onclick="quitarItem('${tipo}', ${index})" class="btn-eliminar-simple" title="Borrar" aria-label="Borrar ${escaparHTML(item.producto)}">✕</button>
                     </td>
                 </tr>
             `;
@@ -235,6 +268,7 @@ function renderizarPuntoVenta() {
 
     renderizarFilas(tbodyProductos, ticket.accesorio, "accesorio");
     renderizarFilas(tbodyServicios, ticket.servicio, "servicio");
+    poblarSelectServicios();
 
     if (mostrarPantalla) {
         const { TotalCobrar } = calcularMontoCobrar(ticket);
@@ -243,8 +277,11 @@ function renderizarPuntoVenta() {
 }
 
 function abrirModalProducto() {
+    ultimoElementoFoco = document.activeElement;
     const form = document.getElementById("formProductoVenta");
+    const inputCantidad = document.getElementById("cantidadProductoVenta");
     if (form) form.reset();
+    inputCantidad?.removeAttribute("max");
     ocultarAutocompletadoProducto();
     document.getElementById("modalProducto")?.classList.remove("oculto");
     const inputNombre = document.getElementById("nombreProductoVenta");
@@ -254,18 +291,28 @@ function abrirModalProducto() {
 
 function cerrarModalProducto() {
     ocultarAutocompletadoProducto();
-    document.getElementById("modalProducto")?.classList.add("oculto");
+    const modal = document.getElementById("modalProducto");
+    if (modal && !modal.classList.contains("oculto")) {
+        modal.classList.add("oculto");
+        ultimoElementoFoco?.focus?.();
+    }
 }
 
 function abrirModalServicio() {
+    ultimoElementoFoco = document.activeElement;
     const form = document.getElementById("formServicioVenta");
     if (form) form.reset();
+    poblarSelectServicios();
     document.getElementById("modalServicio")?.classList.remove("oculto");
     document.getElementById("nombreServicioVenta")?.focus();
 }
 
 function cerrarModalServicio() {
-    document.getElementById("modalServicio")?.classList.add("oculto");
+    const modal = document.getElementById("modalServicio");
+    if (modal && !modal.classList.contains("oculto")) {
+        modal.classList.add("oculto");
+        ultimoElementoFoco?.focus?.();
+    }
 }
 
 function agregarProductoVenta(event) {
@@ -337,7 +384,7 @@ function agregarServicioVenta(event) {
     }
 
     const producto = inputDesc ? inputDesc.value.trim() : "";
-    const precio = inputMonto ? parseFloat(inputMonto.value) : 0;
+    const precio = inputMonto ? parseFloat(inputMonto.value) : NaN;
 
     if (!producto || Number.isNaN(precio) || precio < 0) return;
 
@@ -355,7 +402,7 @@ function agregarServicioVenta(event) {
 }
 
 function quitarItem(tipo, index) {
-    if (!Array.isArray(ticket[tipo])) return;
+    if (!Array.isArray(ticket[tipo]) || index < 0 || index >= ticket[tipo].length) return;
     ticket[tipo].splice(index, 1);
     renderizarPuntoVenta();
 }
@@ -383,7 +430,6 @@ async function finalizarVenta() {
 
     const payload = {
         id_cliente: idCliente,
-        cliente_texto: idCliente ? null : (clienteRaw || null),
         medio_pago: metodoPago,
         accesorios: ticket.accesorio.map(item => ({
             id_accesorio: Number(item.id_accesorio),
@@ -392,9 +438,6 @@ async function finalizarVenta() {
         })),
         servicios: ticket.servicio.map(item => ({
             id_servicio: item.id_servicio ? Number(item.id_servicio) : null,
-            equipo_modelo: item.equipo_modelo || item.producto,
-            tipo_falla: item.tipo_falla || item.producto,
-            producto: item.producto,
             precio: Number(item.precio) || 0,
             cantidad: Number(item.cantidad) || 1
         }))
@@ -409,7 +452,7 @@ async function finalizarVenta() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
         });
-        const data = await res.json();
+        const data = await parsearRespuestaJSON(res);
 
         if (!res.ok || !data.ok) {
             alert(data.error || "No se pudo registrar la venta");
@@ -430,7 +473,7 @@ async function finalizarVenta() {
         ]);
     } catch (error) {
         console.error("Error al finalizar la venta:", error);
-        alert("Error de conexión con el servidor al registrar la venta.");
+        alert("Error de conexión o respuesta inesperada del servidor al registrar la venta.");
     } finally {
         guardandoVenta = false;
         if (btnFinalizar) btnFinalizar.disabled = false;
@@ -439,7 +482,7 @@ async function finalizarVenta() {
 
 document.addEventListener("DOMContentLoaded", () => {
     const inputNombreAcc = document.getElementById("nombreProductoVenta");
-    const inputPrecioAcc = document.getElementById("precioProductoVenta");
+    const inputCantidadAcc = document.getElementById("cantidadProductoVenta");
     const selectSrv = document.getElementById("selectServicioVenta");
     const inputDescSrv = document.getElementById("nombreServicioVenta");
     const inputMontoSrv = document.getElementById("precioServicioVenta");
@@ -454,28 +497,31 @@ document.addEventListener("DOMContentLoaded", () => {
         const encontrada = accesoriosDisponibles.find(
             acc => acc.nombre.toLowerCase() === inputNombreAcc.value.trim().toLowerCase()
         );
-        if (encontrada && inputPrecioAcc) {
-            inputPrecioAcc.value = encontrada.precio;
+        if (encontrada) {
+            aplicarDatosAccesorioAFormulario(encontrada);
+        } else {
+            inputCantidadAcc?.removeAttribute("max");
         }
         renderizarAutocompletadoProducto(inputNombreAcc.value);
     });
 
     inputNombreAcc?.addEventListener("keydown", (e) => {
-        const lista = document.getElementById("autocompleteAccesorios");
-        const estaVisible = lista && !lista.classList.contains("oculto") && sugerenciasActivas.length > 0;
+        const visible = estaAutocompletadoVisible();
 
-        if (e.key === "ArrowDown" && estaVisible) {
+        if (e.key === "ArrowDown" && visible) {
             e.preventDefault();
             indiceAutocompletado = (indiceAutocompletado + 1) % sugerenciasActivas.length;
             resaltarItemAutocompletado();
-        } else if (e.key === "ArrowUp" && estaVisible) {
+        } else if (e.key === "ArrowUp" && visible) {
             e.preventDefault();
             indiceAutocompletado = (indiceAutocompletado - 1 + sugerenciasActivas.length) % sugerenciasActivas.length;
             resaltarItemAutocompletado();
-        } else if (e.key === "Enter" && estaVisible && indiceAutocompletado >= 0) {
+        } else if (e.key === "Enter" && visible && indiceAutocompletado >= 0) {
             e.preventDefault();
             seleccionarAccesorioAutocompletado(sugerenciasActivas[indiceAutocompletado]);
-        } else if (e.key === "Escape") {
+        } else if (e.key === "Escape" && visible) {
+            e.preventDefault();
+            e.stopPropagation();
             ocultarAutocompletadoProducto();
         }
     });
@@ -507,6 +553,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+            if (estaAutocompletadoVisible()) {
+                ocultarAutocompletadoProducto();
+                return;
+            }
             cerrarModalProducto();
             cerrarModalServicio();
         }

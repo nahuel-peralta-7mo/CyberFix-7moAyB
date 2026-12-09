@@ -14,7 +14,8 @@ if ($metodo === "OPTIONS") {
     exit;
 }
 
-function responderApi(int $status, array $data): never {
+function responderApi(int $status, array $data): never
+{
     http_response_code($status);
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
@@ -61,16 +62,14 @@ try {
                     WHEN dva.cantidad > 1 THEN CONCAT(a.nombre, ' (x', dva.cantidad, ')')
                     ELSE a.nombre
                 END AS producto,
-                CASE
-                    WHEN vp.id_cliente IS NOT NULL THEN CONCAT('Cliente #', vp.id_cliente)
-                    ELSE 'Mostrador / Consumidor final'
-                END AS cliente,
+                COALESCE(c.nombre, 'Mostrador / Consumidor final') AS cliente,
                 COALESCE(a.costo, 0) * dva.cantidad AS costo,
                 dva.precio_unitario * dva.cantidad AS precio_venta,
                 (dva.precio_unitario * dva.cantidad) - (COALESCE(a.costo, 0) * dva.cantidad) AS ganancia
             FROM detalle_venta_accesorios dva
             INNER JOIN venta_presupuesto vp ON vp.id_venta = dva.id_venta
             INNER JOIN accesorio a ON a.id_accesorio = dva.id_accesorio
+            LEFT JOIN cliente c ON c.id_cliente = vp.id_cliente
 
             UNION ALL
 
@@ -82,25 +81,25 @@ try {
                 vp.fecha,
                 vp.medio_pago,
                 CONCAT(st.equipo_modelo, ' - ', st.tipo_falla) AS producto,
-                CASE
-                    WHEN vp.id_cliente IS NOT NULL THEN CONCAT('Cliente #', vp.id_cliente)
-                    ELSE 'Servicio técnico'
-                END AS cliente,
+                COALESCE(c.nombre, 'Mostrador / Consumidor final') AS cliente,
                 COALESCE((
                     SELECT SUM(COALESCE(r.costo, 0) * COALESCE(sr.cantidad, 1))
                     FROM detalle_servicio_repuesto sr
                     INNER JOIN repuesto r ON r.id_repuesto = sr.id_repuesto
                     WHERE sr.id_servicio = st.id_servicio
                 ), 0) AS costo,
-                st.total AS precio_venta,
-                st.total - COALESCE((
+                COALESCE(st.costo_mano_obra, 0) AS precio_venta,
+                COALESCE(st.costo_mano_obra, 0) - COALESCE((
                     SELECT SUM(COALESCE(r.costo, 0) * COALESCE(sr.cantidad, 1))
                     FROM detalle_servicio_repuesto sr
                     INNER JOIN repuesto r ON r.id_repuesto = sr.id_repuesto
                     WHERE sr.id_servicio = st.id_servicio
                 ), 0) AS ganancia
-            FROM venta_presupuesto st
-            INNER JOIN venta_presupuesto vp ON vp.id_venta = st.id_venta        ) AS historial_unificado
+            FROM servicio_tecnico st
+            INNER JOIN venta_presupuesto vp ON vp.id_venta = st.id_venta
+            LEFT JOIN cliente c ON c.id_cliente = vp.id_cliente
+            WHERE st.id_venta IS NOT NULL
+        ) AS historial_unificado
     ";
 
     $params = [];

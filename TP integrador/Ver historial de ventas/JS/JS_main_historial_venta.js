@@ -31,7 +31,14 @@ function renderizarTablaHistorial(lista) {
         `;
         return;
     }
-
+    function escaparHTML(texto) {
+    return String(texto ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
     lista.forEach(item => {
         const costo = Number(item.Costo) || 0;
         const precioVenta = Number(item.PrecioVenta) || 0;
@@ -45,13 +52,13 @@ function renderizarTablaHistorial(lista) {
         const claseGanancia = gananciaCalculada < 0 ? "texto-rojo" : "texto-azul";
 
         fila.innerHTML = `
-            <td class="celda fuente-media">${item.Producto ?? ""}</td>
-            <td class="celda texto-gris">${item.Cliente ?? ""}</td>
+            <td class="celda fuente-media">${escaparHTML(item.Producto ?? "")}</td>
+            <td class="celda texto-gris">${escaparHTML(item.Cliente ?? "")}</td>
             <td class="celda texto-centro texto-gris">${formatoMoneda.format(costo)}</td>
             <td class="celda texto-centro">${formatoMoneda.format(precioVenta)}</td>
             <td class="celda texto-centro ${claseGanancia}">${formatearGanancia(gananciaCalculada)}</td>
         `;
-
+        
         tbody.appendChild(fila);
     });
 }

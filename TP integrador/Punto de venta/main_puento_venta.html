@@ -15,7 +15,7 @@
     <div class="layout-dashboard">
 
         <!-- 1. MENÚ LATERAL FIJO (VERTICAL) -->
-        <aside class="sidebar-fijo">
+        <aside class="sidebar-fijo" aria-label="Navegación principal">
             <div class="sidebar-logo">
                 <h2>Sistema Taller</h2>
                 <span class="sidebar-sub">Panel de Control</span>
@@ -23,7 +23,8 @@
 
             <nav class="sidebar-nav">
                 <a href="../Stock de accesorios/main_stk_accesorios.html" class="sidebar-link">Stock de accesorios</a>
-                <a href="../Stock de repuesto/main_stk_respuesto.html" class="sidebar-link">Stock de repuestos</a>
+                <!-- Revisa que la carpeta y archivo coincidan exactamente con tu estructura -->
+                <a href="../Stock de repuestos/main_stk_repuestos.html" class="sidebar-link">Stock de repuestos</a>
                 <a href="../Equipo a reparar/main_equipo_reparar.html" class="sidebar-link">Equipo a reparar</a>
                 <a href="../Ver historial de ventas/main-historial.html" class="sidebar-link">Historial</a>
                 <a href="../main.html" class="sidebar-link">← Volver al Menú</a>
@@ -34,16 +35,18 @@
         <main class="contenedor-principal">
 
             <!-- TARJETA/CUADRO GRANDE SUPERIOR (TOTAL Y COBRO) -->
-            <section class="tarjeta-total-venta">
+            <section class="tarjeta-total-venta" aria-label="Resumen y cobro">
                 <div class="info-venta">
                     <span class="etiqueta-total">Total a Cobrar</span>
-                    <h1 class="monto-total" id="montoTotalVenta">$0</h1>
+                    <h1 class="monto-total" id="montoTotalVenta" aria-live="polite">$0</h1>
                 </div>
+
                 <div class="acciones-cobro">
                     <div class="campo-inline">
                         <label for="clienteVenta" class="label">Cliente (Opcional)</label>
-                        <input id="clienteVenta" type="text" placeholder="Nombre o ID de cliente..." class="input-form">
+                        <input id="clienteVenta" type="text" placeholder="Nombre, teléfono o ID..." class="input-form" autocomplete="off">
                     </div>
+
                     <div class="campo-inline">
                         <label for="metodoPagoVenta" class="label">Método de Pago</label>
                         <select id="metodoPagoVenta" class="input-form">
@@ -53,6 +56,7 @@
                             <option value="credito">Tarjeta de Crédito</option>
                         </select>
                     </div>
+
                     <button type="button" id="btnFinalizarVenta" onclick="finalizarVenta()" class="boton boton-primario btn-cobrar">
                         Finalizar Venta
                     </button>
@@ -63,10 +67,10 @@
             <div class="grid-pos">
 
                 <!-- COLUMNA 1: ACCESORIOS VENDIDOS -->
-                <div class="columna-pos">
+                <section class="columna-pos" aria-labelledby="tituloAccesorios">
                     <div class="encabezado-columna">
-                        <h2>Accesorios Vendidos</h2>
-                        <button type="button" onclick="abrirModalProducto()" class="boton boton-secundario-acento">
+                        <h2 id="tituloAccesorios">Accesorios Vendidos</h2>
+                        <button type="button" id="btnAbrirModalProducto" onclick="abrirModalProducto()" class="boton boton-secundario-acento">
                             + Agregar Producto
                         </button>
                     </div>
@@ -75,9 +79,9 @@
                         <table class="tabla">
                             <thead>
                                 <tr class="tabla-header">
-                                    <th class="celda">Producto</th>
-                                    <th class="celda texto-centro">Subtotal</th>
-                                    <th class="celda texto-centro">Acción</th>
+                                    <th scope="col" class="celda">Producto</th>
+                                    <th scope="col" class="celda texto-centro">Subtotal</th>
+                                    <th scope="col" class="celda texto-centro">Acción</th>
                                 </tr>
                             </thead>
                             <tbody id="tablaProductosVenta" class="tabla-cuerpo">
@@ -85,13 +89,13 @@
                             </tbody>
                         </table>
                     </div>
-                </div>
+                </section>
 
                 <!-- COLUMNA 2: SERVICIOS Y REPARACIONES HECHAS -->
-                <div class="columna-pos">
+                <section class="columna-pos" aria-labelledby="tituloServicios">
                     <div class="encabezado-columna">
-                        <h2>Servicios Realizados</h2>
-                        <button type="button" onclick="abrirModalServicio()" class="boton boton-secundario-acento">
+                        <h2 id="tituloServicios">Servicios Realizados</h2>
+                        <button type="button" id="btnAbrirModalServicio" onclick="abrirModalServicio()" class="boton boton-secundario-acento">
                             + Agregar Servicio
                         </button>
                     </div>
@@ -100,9 +104,9 @@
                         <table class="tabla">
                             <thead>
                                 <tr class="tabla-header">
-                                    <th class="celda">Servicio / Trabajo</th>
-                                    <th class="celda texto-centro">Precio</th>
-                                    <th class="celda texto-centro">Acción</th>
+                                    <th scope="col" class="celda">Servicio / Trabajo</th>
+                                    <th scope="col" class="celda texto-centro">Precio</th>
+                                    <th scope="col" class="celda texto-centro">Acción</th>
                                 </tr>
                             </thead>
                             <tbody id="tablaServiciosVenta" class="tabla-cuerpo">
@@ -110,7 +114,7 @@
                             </tbody>
                         </table>
                     </div>
-                </div>
+                </section>
 
             </div>
         </main>
@@ -119,31 +123,37 @@
     <!-- MODAL AGREGAR PRODUCTO -->
     <div id="modalProducto" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="tituloModalProducto">
         <div class="modal-contenido">
-            <h2 id="tituloModalProducto" class="modal-titulo">Agregar Producto a la Venta</h2>
+            <div class="modal-header">
+                <h2 id="tituloModalProducto" class="modal-titulo">Agregar Producto a la Venta</h2>
+            </div>
+
             <form id="formProductoVenta" onsubmit="agregarProductoVenta(event)">
                 <div class="form-grupo">
                     <div class="campo autocompletar-wrapper">
                         <label for="nombreProductoVenta" class="label">Buscar o Seleccionar Producto</label>
-                        <input id="nombreProductoVenta" list="listaAccesoriosSugeridos" type="text"
-                            placeholder="Ej: Cargador Tipo C..." class="input-form" autocomplete="off" required>
-                        <datalist id="listaAccesoriosSugeridos"></datalist>
+                        <!-- Si usas #autocompleteAccesorios por JS, quita list="listaAccesoriosSugeridos" para evitar doble menú -->
+                        <input id="nombreProductoVenta" type="text"
+                            placeholder="Ej: Cargador Tipo C..." class="input-form"
+                            autocomplete="off" aria-autocomplete="list" aria-controls="autocompleteAccesorios" required>
                         <div id="autocompleteAccesorios" class="autocomplete-lista oculto" role="listbox"
                             aria-label="Sugerencias de accesorios"></div>
                     </div>
+
                     <div class="campo">
                         <label for="cantidadProductoVenta" class="label">Cantidad</label>
                         <input id="cantidadProductoVenta" type="number" step="1" min="1" value="1"
-                            class="input-form" required>
+                            inputmode="numeric" class="input-form" required>
                     </div>
+
                     <div class="campo">
                         <label for="precioProductoVenta" class="label">Precio Unitario ($)</label>
                         <input id="precioProductoVenta" type="number" step="0.01" min="0" placeholder="0.00"
-                            class="input-form" required>
+                            inputmode="decimal" class="input-form" required>
                     </div>
                 </div>
+
                 <div class="modal-botones">
-                    <button type="button" onclick="cerrarModalProducto()"
-                        class="boton boton-secundario">Cancelar</button>
+                    <button type="button" onclick="cerrarModalProducto()" class="boton boton-secundario">Cancelar</button>
                     <button type="submit" class="boton boton-primario">Agregar</button>
                 </div>
             </form>
@@ -153,7 +163,10 @@
     <!-- MODAL AGREGAR SERVICIO -->
     <div id="modalServicio" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="tituloModalServicio">
         <div class="modal-contenido">
-            <h2 id="tituloModalServicio" class="modal-titulo">Agregar Servicio / Mano de Obra</h2>
+            <div class="modal-header">
+                <h2 id="tituloModalServicio" class="modal-titulo">Agregar Servicio / Mano de Obra</h2>
+            </div>
+
             <form id="formServicioVenta" onsubmit="agregarServicioVenta(event)">
                 <div class="form-grupo">
                     <div class="campo">
@@ -162,27 +175,29 @@
                             <option value="">-- Servicio rápido / manual --</option>
                         </select>
                     </div>
+
                     <div class="campo">
                         <label for="nombreServicioVenta" class="label">Descripción del Servicio</label>
                         <input id="nombreServicioVenta" type="text"
-                            placeholder="Ej: Mantenimiento/Limpieza pin de carga..." class="input-form" required>
+                            placeholder="Ej: Mantenimiento / limpieza de pin de carga..." class="input-form" required>
                     </div>
+
                     <div class="campo">
                         <label for="precioServicioVenta" class="label">Monto a Cobrar ($)</label>
                         <input id="precioServicioVenta" type="number" step="0.01" min="0" placeholder="0.00"
-                            class="input-form" required>
+                            inputmode="decimal" class="input-form" required>
                     </div>
                 </div>
+
                 <div class="modal-botones">
-                    <button type="button" onclick="cerrarModalServicio()"
-                        class="boton boton-secundario">Cancelar</button>
+                    <button type="button" onclick="cerrarModalServicio()" class="boton boton-secundario">Cancelar</button>
                     <button type="submit" class="boton boton-primario">Agregar</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <script src="./JS/JS_main_punto_venta.js"></script>
+    <script src="./JS/JS_main_punto_venta.js" defer></script>
 </body>
 
 </html>

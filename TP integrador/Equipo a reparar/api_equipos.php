@@ -28,7 +28,7 @@ try {
         $sql = "
             SELECT
                 s.id_servicio AS id,
-                s.equipo_modelo AS equipo,
+                s.equipo_modelo,
                 COALESCE(NULLIF(TRIM(c.nombre), ''), c.telefono, 'Sin dato') AS cliente,
                 s.estado_dispositivo AS estado,
                 s.tipo_falla AS problema
