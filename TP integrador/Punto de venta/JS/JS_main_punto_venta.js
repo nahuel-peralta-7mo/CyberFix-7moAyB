@@ -407,6 +407,80 @@ function quitarItem(tipo, index) {
     renderizarPuntoVenta();
 }
 
+function descargarComprobanteTxt({
+    idVenta,
+    fechaHora = new Date(),
+    clienteTexto = "Mostrador / Consumidor final",
+    medioPago = "efectivo",
+    accesorios = [],
+    servicios = [],
+    totalAccesorios = 0,
+    totalServicios = 0,
+    total = 0
+}) {
+    const separador = "=".repeat(44);
+    const linea = "-".repeat(44);
+    const fechaFormateada = fechaHora.toLocaleString("es-AR", {
+        dateStyle: "short",
+        timeStyle: "medium"
+    });
+
+    const lineas = [
+        separador,
+        "         COMPROBANTE DE VENTA - TALLER",
+        separador,
+        `Comprobante N° : #${String(idVenta).padStart(6, "0")}`,
+        `Fecha y hora   : ${fechaFormateada}`,
+        `Cliente        : ${clienteTexto || "Mostrador / Consumidor final"}`,
+        `Medio de pago  : ${String(medioPago).toUpperCase()}`,
+        linea
+    ];
+
+    if (accesorios.length > 0) {
+        lineas.push("ACCESORIOS:");
+        accesorios.forEach(item => {
+            const cant = Number(item.cantidad) || 1;
+            const precioUnit = Number(item.precio) || 0;
+            const subtotal = precioUnit * cant;
+            lineas.push(`- ${item.producto} (x${cant}) @ ${formatearPesos(precioUnit)} = ${formatearPesos(subtotal)}`);
+        });
+        lineas.push(`Subtotal accesorios: ${formatearPesos(totalAccesorios)}`);
+        lineas.push(linea);
+    }
+
+    if (servicios.length > 0) {
+        lineas.push("SERVICIOS TECNICOS:");
+        servicios.forEach(item => {
+            const cant = Number(item.cantidad) || 1;
+            const precio = Number(item.precio) || 0;
+            const subtotal = precio * cant;
+            const refSrv = item.id_servicio ? ` [Srv #${item.id_servicio}]` : "";
+            lineas.push(`- ${item.producto}${refSrv}: ${formatearPesos(subtotal)}`);
+        });
+        lineas.push(`Subtotal servicios : ${formatearPesos(totalServicios)}`);
+        lineas.push(linea);
+    }
+
+    lineas.push(`TOTAL A PAGAR  : ${formatearPesos(total)}`);
+    lineas.push(separador);
+    lineas.push("      Gracias por su compra / consulta");
+    lineas.push(separador);
+
+    // \r\n ayuda a que se vea bien alineado en el Bloc de notas de Windows
+    const contenido = lineas.join("\r\n");
+    const blob = new Blob([contenido], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+
+    const enlace = document.createElement("a");
+    enlace.href = url;
+    enlace.download = `comprobante_venta_${idVenta}.txt`;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 async function finalizarVenta() {
     if (guardandoVenta) return;
 
@@ -459,7 +533,21 @@ async function finalizarVenta() {
             return;
         }
 
-        alert(`Venta #${data.id_venta} registrada por ${formatearPesos(data.total ?? TotalCobrar)}.`);
+        const montoFinal = data.total ?? TotalCobrar;
+        const { totalAccesorios, totalServicio } = calcularMontoCobrar(ticket);
+
+        descargarComprobanteTxt({
+            idVenta: data.id_venta,
+            clienteTexto: clienteRaw || (idCliente ? `Cliente #${idCliente}` : "Mostrador / Consumidor final"),
+            medioPago: metodoPago,
+            accesorios: [...ticket.accesorio],
+            servicios: [...ticket.servicio],
+            totalAccesorios: data.total_accesorios ?? totalAccesorios,
+            totalServicios: data.total_servicios ?? totalServicio,
+            total: montoFinal
+        });
+
+        alert(`Venta #${data.id_venta} registrada por ${formatearPesos(montoFinal)}.`);
 
         ticket.accesorio = [];
         ticket.servicio = [];

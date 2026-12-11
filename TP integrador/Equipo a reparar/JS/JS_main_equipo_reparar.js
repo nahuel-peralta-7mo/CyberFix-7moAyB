@@ -57,7 +57,7 @@ function renderizarTabla() {
         fila.className = "fila-tabla";
         fila.innerHTML = `
             <td class="celda">${eq.id}</td>
-            <td class="celda fuente-media">${eq.equipo}</td>
+            <td class="celda fuente-media">${eq.equipo_modelo}</td>
             <td class="celda">${eq.cliente}</td>
             <td class="celda"><span class="badge ${claseBadge}">${eq.estado}</span></td>
             <td class="celda">${eq.problema}</td>

@@ -55,10 +55,17 @@ if ($method === "GET") {
 
     if ($accion === "servicios") {
         $stmt = $pdo->query(
-            "SELECT id_servicio AS id, id_venta, equipo_modelo, tipo_falla, costo_mano_obra, estado_dispositivo
-             FROM servicio_tecnico
-             WHERE id_venta IS NULL
-             ORDER BY id_servicio DESC"
+            "SELECT
+                st.id_servicio AS id,
+                st.id_venta,
+                st.equipo_modelo,
+                st.tipo_falla,
+                st.costo_mano_obra,
+                st.estado_dispositivo
+             FROM servicio_tecnico st
+             LEFT JOIN venta_presupuesto vp ON vp.id_venta = st.id_venta
+             WHERE st.id_venta IS NULL OR vp.estado <> 'pagada'
+             ORDER BY st.id_servicio DESC"
         );
         echo json_encode([
             "ok" => true,
@@ -170,10 +177,20 @@ if ($method === "POST") {
         }
 
         // 2. Validar y sumar servicios
+        // 2. Validar y sumar servicios
         $stmtBuscarSrv = $pdo->prepare(
-            "SELECT id_servicio, id_venta, costo_mano_obra FROM servicio_tecnico WHERE id_servicio = ? FOR UPDATE"
+            "SELECT
+                st.id_servicio,
+                st.id_venta,
+                st.costo_mano_obra,
+                vp.estado AS estado_venta
+             FROM servicio_tecnico st
+             LEFT JOIN venta_presupuesto vp ON vp.id_venta = st.id_venta
+             WHERE st.id_servicio = ? FOR UPDATE"
         );
         $idsServiciosVistos = [];
+        $preciosServiciosPorId = [];
+        $ventasPresupuestoAnteriores = [];
 
         foreach ($serviciosVendidos as $srv) {
             if (!is_array($srv)) {
@@ -183,6 +200,11 @@ if ($method === "POST") {
             $idSrv = (isset($srv["id_servicio"]) && is_numeric($srv["id_servicio"]) && (int)$srv["id_servicio"] > 0)
                 ? (int)$srv["id_servicio"]
                 : null;
+
+            $precioSrv   = (isset($srv["precio"]) && is_numeric($srv["precio"]) && (float)$srv["precio"] >= 0)
+                ? (float)$srv["precio"]
+                : 0.0;
+            $cantidadSrv = max(1, (int)($srv["cantidad"] ?? 1));
 
             if ($idSrv !== null) {
                 if (isset($idsServiciosVistos[$idSrv])) {
@@ -196,16 +218,24 @@ if ($method === "POST") {
                 if (!$srvDb) {
                     throw new RuntimeException("El servicio #{$idSrv} no existe.");
                 }
-                if ($srvDb["id_venta"] !== null) {
+                if ($srvDb["id_venta"] !== null && ($srvDb["estado_venta"] ?? "") === "pagada") {
                     throw new RuntimeException("El servicio #{$idSrv} ya fue facturado anteriormente.");
                 }
-            }
 
-            $precioSrv   = (isset($srv["precio"]) && is_numeric($srv["precio"]) && (float)$srv["precio"] >= 0)
-                ? (float)$srv["precio"]
-                : 0.0;
-            $cantidadSrv = max(1, (int)($srv["cantidad"] ?? 1));
-            $totalServicios += $precioSrv * $cantidadSrv;
+                // Si no se ingresó un precio nuevo en el modal, usamos el costo_mano_obra guardado
+                $precioEfectivo = (isset($srv["precio"]) && is_numeric($srv["precio"]) && (float)$srv["precio"] > 0)
+                    ? (float)$srv["precio"]
+                    : (float)$srvDb["costo_mano_obra"];
+
+                $preciosServiciosPorId[$idSrv] = $precioEfectivo;
+                $totalServicios += $precioEfectivo * $cantidadSrv;
+
+                if (!empty($srvDb["id_venta"]) && ($srvDb["estado_venta"] ?? "") === "presupuesto") {
+                    $ventasPresupuestoAnteriores[(int)$srvDb["id_venta"]] = true;
+                }
+            } else {
+                $totalServicios += $precioSrv * $cantidadSrv;
+            }
         }
 
         $totalCalculado = $totalAccesorios + $totalServicios;
@@ -238,13 +268,25 @@ if ($method === "POST") {
         if (!empty($idsServiciosVistos)) {
             $stmtVincularSrv = $pdo->prepare(
                 "UPDATE servicio_tecnico
-                 SET id_venta = ?
-                 WHERE id_servicio = ? AND id_venta IS NULL"
+                 SET id_venta = ?, costo_mano_obra = ?
+                 WHERE id_servicio = ?"
             );
             foreach (array_keys($idsServiciosVistos) as $idSrv) {
-                $stmtVincularSrv->execute([$idVenta, $idSrv]);
-                if ($stmtVincularSrv->rowCount() !== 1) {
-                    throw new RuntimeException("No se pudo vincular el servicio #{$idSrv} a la venta.");
+                $montoFinalSrv = $preciosServiciosPorId[$idSrv] ?? 0.0;
+                $stmtVincularSrv->execute([$idVenta, $montoFinalSrv, $idSrv]);
+            }
+        }
+        
+        // Opcional: marcar como 'facturado' o limpiar presupuestos vacíos que quedaron huérfanos
+        foreach (array_keys($ventasPresupuestoAnteriores) as $idVentaVieja) {
+            if ($idVentaVieja !== $idVenta) {
+                $stmtCheckResto = $pdo->prepare(
+                    "SELECT COUNT(*) FROM servicio_tecnico WHERE id_venta = ?"
+                );
+                $stmtCheckResto->execute([$idVentaVieja]);
+                if ((int)$stmtCheckResto->fetchColumn() === 0) {
+                    $pdo->prepare("DELETE FROM venta_presupuesto WHERE id_venta = ? AND estado = 'presupuesto'")
+                        ->execute([$idVentaVieja]);
                 }
             }
         }
